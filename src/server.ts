@@ -21,6 +21,8 @@ import {
   healthCheck,
   tsgRegistryEntry,
   configValidate,
+  tsgGatewayStatus,
+  tsgMeshPeers,
 } from "./tools.js";
 import type { UITarsConfig } from "./types.js";
 
@@ -28,7 +30,7 @@ export function createServer(config: UITarsConfig = {}): Server {
   const server = new Server(
     {
       name: "tars-ui-tars-bridge",
-      version: "0.3.0",
+      version: "0.4.0",
     },
     {
       capabilities: { tools: {} },
@@ -128,6 +130,22 @@ export function createServer(config: UITarsConfig = {}): Server {
           properties: {},
         },
       },
+      {
+        name: "tsg_gateway_status",
+        description: "Query TSG gateway health/status via TSG_ENDPOINT (default http://127.0.0.1:18889)",
+        inputSchema: {
+          type: "object" as const,
+          properties: {},
+        },
+      },
+      {
+        name: "tsg_mesh_peers",
+        description: "List TSG multi-device mesh peers/members for cross-device browser automation routing",
+        inputSchema: {
+          type: "object" as const,
+          properties: {},
+        },
+      },
     ],
   }));
 
@@ -160,6 +178,12 @@ export function createServer(config: UITarsConfig = {}): Server {
           break;
         case "config_validate":
           result = await configValidate(config, args);
+          break;
+        case "tsg_gateway_status":
+          result = await tsgGatewayStatus(config, args);
+          break;
+        case "tsg_mesh_peers":
+          result = await tsgMeshPeers(config, args);
           break;
         default:
           return {

@@ -5,8 +5,8 @@
  *
  * Usage:
  *   npx tars-ui-tars-bridge
- *   node dist/index.js
- *   TUB_HTTP_PORT=8080 node dist/index.js   # enable HTTP health endpoint
+ *   node dist/src/index.js
+ *   TUB_HTTP_PORT=8080 node dist/src/index.js   # enable HTTP health endpoint
  *
  * Environment:
  *   UI_TARS_ENDPOINT  — UI-TARS API endpoint (optional, mock mode if unset)
@@ -20,7 +20,7 @@ import { createServer } from "./server.js";
 import type { UITarsConfig } from "./types.js";
 import http from "node:http";
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const START_TIME = Date.now();
 
 function loadConfig(): UITarsConfig {
@@ -29,6 +29,8 @@ function loadConfig(): UITarsConfig {
     apiKey: process.env.UI_TARS_API_KEY,
     model: process.env.UI_TARS_MODEL || "ui-tars-1.5-7b",
     timeoutMs: parseInt(process.env.UI_TARS_TIMEOUT_MS || "30000", 10),
+    tsgEndpoint: process.env.TSG_ENDPOINT || "http://127.0.0.1:18889",
+    tsgToken: process.env.TSG_TOKEN || process.env.TSG_API_KEY,
   };
 }
 
@@ -42,6 +44,7 @@ function buildHealthResponse(config: UITarsConfig): object {
     transport: "stdio",
     timestamp: new Date().toISOString(),
     uptimeMs: Date.now() - START_TIME,
+    tsgEndpointConfigured: true,
     capabilities: [
       "screenshot",
       "click",
@@ -51,7 +54,10 @@ function buildHealthResponse(config: UITarsConfig): object {
       "health_check",
       "tsg_registry_entry",
       "config_validate",
+      "tsg_gateway_status",
+      "tsg_mesh_peers",
     ],
+    meshRoles: ["browser-automation", "desktop-automation", "multi-device"],
   };
 }
 

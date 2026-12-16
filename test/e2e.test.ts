@@ -14,12 +14,22 @@ import {
   healthCheck,
   tsgRegistryEntry,
   configValidate,
+  tsgGatewayStatus,
+  tsgMeshPeers,
 } from "../src/tools.js";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import http from "node:http";
 
 const distIndex = path.join(process.cwd(), "dist/src/index.js");
+
+async function waitExit(proc: ReturnType<typeof spawn>): Promise<void> {
+  if (proc.exitCode !== null || proc.signalCode !== null) return;
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(() => { try { proc.kill("SIGKILL"); } catch {} resolve(); }, 2000);
+    proc.once("exit", () => { clearTimeout(timer); resolve(); });
+  });
+}
 
 const CFG = {};
 const CFG_REAL = {
@@ -117,7 +127,7 @@ describe("v0.3.0 health_check tool", () => {
   it("health_check returns version and mock mode when no endpoint", async () => {
     const r = await healthCheck(CFG, {});
     assert.strictEqual(r.success, true);
-    assert.strictEqual(r.version, "0.3.0");
+    assert.strictEqual(r.version, "0.4.0");
     assert.strictEqual(r.mode, "mock");
     assert.strictEqual(r.endpointConfigured, false);
     assert.strictEqual(typeof r.timestamp, "string");
@@ -142,7 +152,7 @@ describe("v0.3.0 tsg_registry_entry tool", () => {
 
     const parsed = JSON.parse(r.registryJson);
     assert.strictEqual(parsed.name, "tars-ui-tars-bridge");
-    assert.strictEqual(parsed.version, "0.3.0");
+    assert.strictEqual(parsed.version, "0.4.0");
     assert.strictEqual(parsed.autoInclude, true);
     assert.ok(Array.isArray(parsed.capabilities));
     assert.ok(parsed.capabilities.includes("health_check"));
@@ -150,7 +160,7 @@ describe("v0.3.0 tsg_registry_entry tool", () => {
     assert.ok(parsed.capabilities.includes("config_validate"));
 
     assert.ok(r.registryYaml.includes("name: tars-ui-tars-bridge"));
-    assert.ok(r.registryYaml.includes("version: 0.3.0"));
+    assert.ok(r.registryYaml.includes("version: 0.4.0"));
   });
 });
 
@@ -236,7 +246,8 @@ describe("MCP server integration", () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 800));
     assert.strictEqual(proc.killed, false, "process should still be running");
 
-    proc.kill();
+    proc.kill("SIGKILL");
+    await waitExit(proc);
   });
 });
 
@@ -268,11 +279,12 @@ describe("v0.3.0 HTTP health endpoint", () => {
     });
 
     const parsed = JSON.parse(body);
-    assert.strictEqual(parsed.version, "0.3.0");
+    assert.strictEqual(parsed.version, "0.4.0");
     assert.strictEqual(parsed.status, "healthy");
     assert.ok(Array.isArray(parsed.capabilities));
     assert.ok(parsed.capabilities.includes("health_check"));
 
-    proc.kill();
+    proc.kill("SIGKILL");
+    await waitExit(proc);
   });
 });

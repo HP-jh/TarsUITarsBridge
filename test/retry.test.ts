@@ -1,4 +1,4 @@
-import { withRetry } from '../src/retry';
+import { withRetry } from '../src/retry.js';
 import { test } from 'node:test';
 import assert from 'node:assert';
 
